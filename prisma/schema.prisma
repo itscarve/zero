@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  nickname  String   @unique
+  email     String   @unique
+  password  String
+  avatar    String?
+  messages  Message[]
+  groups    GroupMember[]
+  channels  ChannelMember[]
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id          Int      @id @default(autoincrement())
+  content     String
+  sender      User     @relation("sentMessages", fields: [senderId], references: [id])
+  senderId    Int
+  receiver    User?    @relation("receivedMessages", fields: [receiverId], references: [id])
+  receiverId  Int?
+  group       Group?   @relation(fields: [groupId], references: [id])
+  groupId     Int?
+  channel     Channel? @relation(fields: [channelId], references: [id])
+  channelId   Int?
+  chatType    String   // 'PRIVATE', 'GROUP', 'CHANNEL'
+  createdAt   DateTime @default(now())
+}
+
+model Group {
+  id          Int      @id @default(autoincrement())
+  name        String
+  handle      String   @unique
+  description String?
+  type        String   @default('PUBLIC') // 'PUBLIC', 'PRIVATE'
+  inviteLink  String?
+  owner       User     @relation(fields: [ownerId], references: [id])
+  ownerId     Int
+  members     GroupMember[]
+  messages    Message[]
+  createdAt   DateTime @default(now())
+}
+
+model Channel {
+  id          Int      @id @default(autoincrement())
+  name        String
+  handle      String   @unique
+  description String?
+  type        String   @default('PUBLIC') // 'PUBLIC', 'PRIVATE'
+  inviteLink  String?
+  owner       User     @relation(fields: [ownerId], references: [id])
+  ownerId     Int
+  members     ChannelMember[]
+  messages    Message[]
+  createdAt   DateTime @default(now())
+}
+
+model GroupMember {
+  id      Int   @id @default(autoincrement())
+  group   Group @relation(fields: [groupId], references: [id])
+  groupId Int
+  user    User  @relation(fields: [userId], references: [id])
+  userId  Int
+  role    String @default('MEMBER') // 'ADMIN', 'MEMBER'
+}
+
+model ChannelMember {
+  id        Int     @id @default(autoincrement())
+  channel   Channel @relation(fields: [channelId], references: [id])
+  channelId Int
+  user      User    @relation(fields: [userId], references: [id])
+  userId    Int
+  role      String  @default('SUBSCRIBER') // 'EDITOR', 'SUBSCRIBER'
+}
